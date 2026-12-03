@@ -186,6 +186,7 @@
     min-width: 0;
 }
 .pqm-modelline .pqm-row { flex: 1; }
+.pqm-fill { flex: 1; min-width: 0; padding-left: 8px; }
 .pqm-row-sm { min-height: 32px; padding: 4px 8px; font-size: 0.9em; color: var(--pqm-muted); }
 .pqm-row-sm .pqm-nm { font-weight: 400; }
 

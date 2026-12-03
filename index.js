@@ -949,22 +949,27 @@ function setModel(value) {
     el.value = value;
     $(el).trigger(el instanceof HTMLInputElement ? 'input' : 'change');
 }
-/** Profile stores a different model than the one in use (and profile is for this API) */
-function modelDirty(info = modelInfo()) {
+/** Fields where what's in use differs from the selected profile (only when the profile is for this API) */
+function profileDiff() {
     const p = currentProfile();
-    if (!p || !info?.value) return false;
-    if ((p.mode === 'cc') !== (ctx().mainApi === 'openai')) return false;
-    if (Array.isArray(p.exclude) && p.exclude.includes('model')) return false;
-    return (p.model ?? '') !== info.value;
+    if (!p) return [];
+    if ((p.mode === 'cc') !== (ctx().mainApi === 'openai')) return [];
+    const ex = Array.isArray(p.exclude) ? p.exclude : [];
+    const out = [];
+    const model = modelInfo()?.value;
+    if (model && !ex.includes('model') && (p.model ?? '') !== model) out.push({ key: 'model', label: '모델', value: model });
+    const preset = presetInfo()?.current;
+    if (preset && !ex.includes('preset') && (p.preset ?? '') !== preset) out.push({ key: 'preset', label: '프리셋', value: preset });
+    return out;
 }
-async function saveModelToProfile() {
-    const p = currentProfile(), info = modelInfo();
-    if (!p || !info?.value) return;
+async function saveToProfile() {
+    const p = currentProfile(), diff = profileDiff();
+    if (!p || !diff.length) return;
     const old = structuredClone(p);
-    p.model = info.value;
+    for (const d of diff) p[d.key] = d.value;
     save();
     try { await eventSource.emit(event_types.CONNECTION_PROFILE_UPDATED, old, p); } catch (e) { console.warn(LOG, e); }
-    toastr.success(`"${p.name}" 프로필에 모델을 저장했어요`);
+    toastr.success(`"${p.name}" 프로필에 ${diff.map(d => d.label).join('·')}을 저장했어요`);
 }
 
 function presetMgr() {
@@ -1095,6 +1100,10 @@ function viewMain() {
     const prof = hasCM ? currentProfile() : null;
     const info = ui.showModel ? modelInfo() : null;
     const pi = presetInfo();
+    const diff = hasCM ? profileDiff() : [];
+    const savePill = diff.length
+        ? `<button class="pqm-savepill" data-act="profile-save" title="지금 ${esc(diff.map(d => d.label).join('·'))}을 연결 프로필에 저장">프로필에 저장</button>`
+        : '';
 
     let html = '<div class="pqm-main">';
     html += `
@@ -1113,9 +1122,11 @@ function viewMain() {
                         <span class="pqm-nm">${esc(info.label || '모델 없음')}</span>
                         <span class="pqm-caret">${fa('chevron-down')}</span>
                     </button>
-                    ${modelDirty(info) ? '<button class="pqm-savepill" data-act="model-save" title="지금 모델을 연결 프로필에 저장">프로필에 저장</button>' : ''}
+                    ${savePill}
                </div>`
-            : '<div class="pqm-modelline"><span class="pqm-muted">이 API는 여기서 모델을 바꿀 수 없어요</span></div>';
+            : `<div class="pqm-modelline"><span class="pqm-muted pqm-fill">이 API는 여기서 모델을 바꿀 수 없어요</span>${savePill}</div>`;
+    } else if (savePill) {
+        html += `<div class="pqm-modelline"><span class="pqm-muted pqm-fill">${esc(diff.map(d => d.label).join('·'))} 바뀜</span>${savePill}</div>`;
     }
     html += `
         <button class="pqm-row" data-act="go" data-view="preset" ${pi ? '' : 'disabled'} title="프리셋 바꾸기">
@@ -1248,7 +1259,7 @@ function onPopClick(e) {
         case 'go':   goView(t.dataset.view); break;
         case 'back': goView('main'); break;
         case 'model-toggle': ui.showModel = !ui.showModel; save(); renderPop(); break;
-        case 'model-save':   saveModelToProfile().then(renderPop); break;
+        case 'profile-save': saveToProfile().then(renderPop); break;
         case 'groups-toggle': ui.groupsOpen = !ui.groupsOpen; save(); renderPop(); break;
         case 'grp-state': cycleGroupState(currentPreset(), t.dataset.gid); break;
         case 'grp-open':  goView('group', t.dataset.gid); break;
