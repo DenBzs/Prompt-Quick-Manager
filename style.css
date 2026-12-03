@@ -88,7 +88,13 @@
    Chat bar button
 ────────────────────────────────────────── */
 #pqm-plug-btn { order: 4; transition: color 0.15s; } /* #leftSendForm sorts children with `order`; sit right after the wand */
-#pqm-plug-btn.pqm-btn-active { color: var(--SmartThemeQuoteColor, #e18a24); opacity: 1; }
+#pqm-plug-btn.pqm-btn-active {
+    color: var(--SmartThemeQuoteColor, #e18a24) !important;
+    background-color: color-mix(in srgb, var(--SmartThemeQuoteColor, #e18a24) 20%, transparent) !important;
+    box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--SmartThemeQuoteColor, #e18a24) 55%, transparent);
+    border-radius: 10px;
+    opacity: 1 !important;
+}
 
 /* ──────────────────────────────────────────
    Chat popup

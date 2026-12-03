@@ -1052,13 +1052,17 @@ function positionPop() {
     const vv = window.visualViewport;
     const vw = vv?.width ?? window.innerWidth;
     const vh = vv?.height ?? window.innerHeight;
-    const r = btn && btn.offsetParent ? btn.getBoundingClientRect() : { top: vh - 60, left: 8, bottom: vh - 60 };
+    const r = btn && btn.offsetParent ? btn.getBoundingClientRect() : { top: vh - 60, left: 8, width: 0 };
     // Stay below ST's top bar and above the button; long lists scroll inside
     const topBar = document.getElementById('top-settings-holder') || document.getElementById('top-bar');
     const minTop = Math.max(8, (topBar?.getBoundingClientRect().bottom ?? 0) + 6);
-    el.style.maxHeight = Math.max(180, r.top - 8 - minTop) + 'px';
+    const room = r.top - 8 - minTop;
+    // Profile/preset/model lists stay short (about a third of the room) so the thumb doesn't travel far
+    const isList = Pop.view === 'profile' || Pop.view === 'preset' || Pop.view === 'model';
+    el.style.maxHeight = Math.max(180, isList ? Math.min(room, Math.max(220, room / 3)) : room) + 'px';
     const w = el.offsetWidth, h = el.offsetHeight;
-    const left = Math.max(8, Math.min(r.left, vw - w - 8));
+    // Centre over the button (as in v1), clamped to the screen
+    const left = Math.max(8, Math.min(r.left + r.width / 2 - w / 2, vw - w - 8));
     let top = r.top - h - 8;
     if (top < minTop) top = minTop;
     el.style.left = left + 'px';
